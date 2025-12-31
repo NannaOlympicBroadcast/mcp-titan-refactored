@@ -57,33 +57,45 @@ async function testBinaryStorage() {
                 continue;
             }
 
-            // Check shape
-            const shapeMatch = JSON.stringify(original.shape) === JSON.stringify(loaded.shape);
-            if (!shapeMatch) {
-                console.error(`❌ Shape mismatch for ${key}: expected ${original.shape}, got ${loaded.shape}`);
-                allPassed = false;
-            }
+            // Check shape if it's a tensor
+            if (typeof original === 'object' && 'shape' in original && typeof loaded === 'object' && 'shape' in loaded) {
+                const shapeMatch = JSON.stringify(original.shape) === JSON.stringify(loaded.shape);
+                if (!shapeMatch) {
+                    console.error(`❌ Shape mismatch for ${key}: expected ${original.shape}, got ${loaded.shape}`);
+                    allPassed = false;
+                }
 
-            // Check data
-            const originalData = original.dataSync();
-            const loadedData = loaded.dataSync();
-            let dataMatch = true;
-            if (originalData.length !== loadedData.length) {
-                dataMatch = false;
-            } else {
-                for (let i = 0; i < originalData.length; i++) {
-                    if (Math.abs(originalData[i] - loadedData[i]) > 1e-6) {
-                        dataMatch = false;
-                        break;
+                // Check data
+                const originalData = original.dataSync();
+                const loadedData = loaded.dataSync();
+                let dataMatch = true;
+                if (originalData.length !== loadedData.length) {
+                    dataMatch = false;
+                } else {
+                    for (let i = 0; i < originalData.length; i++) {
+                        if (Math.abs(originalData[i] - loadedData[i]) > 1e-6) {
+                            dataMatch = false;
+                            break;
+                        }
                     }
                 }
-            }
 
-            if (!dataMatch) {
-                console.error(`❌ Data mismatch for ${key}`);
-                allPassed = false;
+                if (!dataMatch) {
+                    console.error(`❌ Data mismatch for ${key}`);
+                    allPassed = false;
+                } else {
+                    console.log(`✅ ${key} verified.`);
+                }
+            } else if (typeof original === 'number' && typeof loaded === 'number') {
+                if (Math.abs(original - loaded) > 1e-6) {
+                    console.error(`❌ Value mismatch for ${key}: expected ${original}, got ${loaded}`);
+                    allPassed = false;
+                } else {
+                    console.log(`✅ ${key} verified.`);
+                }
             } else {
-                console.log(`✅ ${key} verified.`);
+                console.error(`❌ Type mismatch or unknown type for ${key}`);
+                allPassed = false;
             }
         }
 
